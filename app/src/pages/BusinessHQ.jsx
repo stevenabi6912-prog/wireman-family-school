@@ -6,6 +6,8 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { db } from '../lib/firebase';
 import { todayISO } from '../lib/assignments';
+import { KennelTab, KennelMoneyTab, OpenKennelAdminButton } from './KennelPanels';
+import { useKennelSummary } from '../lib/useKennelSummary';
 import './BusinessHQ.css';
 
 // Luke's real business, run for real: customers, jobs, a ledger that tracks
@@ -13,8 +15,9 @@ import './BusinessHQ.css';
 // entrepreneurship lessons point here — this page IS the workbook.
 
 // Two businesses run on this page: Luke's lawn service and Layla's kennel
-// (Wireman Heritage Kennels LLC). The business doc's `type` picks the tabs;
-// money always works the same way — that's the point of bookkeeping.
+// (Wireman Heritage Kennels LLC). The business doc's `type` picks the tabs.
+// Luke's ledger lives here; the kennel's lives in the kennel admin
+// (wiremankennels.com) and this page reads it — see KennelPanels.jsx.
 const holdersFor = (kennel) => [
   ['me-cash', '💵 Cash in my pocket'],
   ['mom', '👩 Mom is holding it'],
@@ -48,11 +51,6 @@ const daysSince = (iso) => {
   return Math.floor((new Date() - new Date(y, m - 1, d)) / 86400000);
 };
 
-const addDays = (iso, n) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  const dt = new Date(y, m - 1, d + n);
-  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-};
 
 export default function BusinessHQ() {
   const { studentId: ownStudentId, role } = useAuth();
@@ -65,9 +63,11 @@ export default function BusinessHQ() {
   const [jobs, setJobs] = useState([]);
   const [txns, setTxns] = useState([]);
   const [careLog, setCareLog] = useState([]);
-  const [litters, setLitters] = useState([]);
-  const [puppies, setPuppies] = useState([]);
   const [tab, setTab] = useState('money');
+  const kennel = biz?.type === 'kennel';
+  // Live picture from the kennel admin — only fetched once we know this IS
+  // the kennel business, so Luke's page never calls it.
+  const kennelSummary = useKennelSummary(kennel);
 
   useEffect(() => {
     if (!studentId) return;
@@ -81,10 +81,6 @@ export default function BusinessHQ() {
         setTxns(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.date < b.date ? 1 : -1)))),
       onSnapshot(collection(db, 'businesses', studentId, 'careLog'), (s) =>
         setCareLog(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.date < b.date ? 1 : -1)))),
-      onSnapshot(collection(db, 'businesses', studentId, 'litters'), (s) =>
-        setLitters(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => ((a.heatStart ?? '') < (b.heatStart ?? '') ? 1 : -1)))),
-      onSnapshot(collection(db, 'businesses', studentId, 'puppies'), (s) =>
-        setPuppies(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name > b.name ? 1 : -1)))),
     ];
     return () => unsubs.forEach((u) => u());
   }, [studentId]);
@@ -98,11 +94,15 @@ export default function BusinessHQ() {
 
   if (!studentId) return <div className="loading-screen">Loading…</div>;
 
-  const kennel = biz?.type === 'kennel';
   const bizName = biz?.name || (kennel ? 'Wireman Heritage Kennels LLC' : "Luke's Lawn Care");
   const tabs = kennel
-    ? [['money', '📒 Money'], ['care', '🐺 Lyra'], ['litter', '🐶 Litter'], ['goal', '🌟 Vision']]
+    ? [['money', '📒 Money'], ['care', '🐺 Lyra'], ['kennel', '🐶 Kennel'], ['goal', '🌟 Vision']]
     : [['money', '📒 Money'], ['jobs', '🗓️ Jobs'], ['customers', '👥 Customers'], ['goal', '🎯 Car fund']];
+  // The header chips: Luke's from his own ledger, the kennel's from the kennel's.
+  const km = kennelSummary.data?.money;
+  const shown = kennel
+    ? (km ? { income: km.income, expenses: km.expenses, profit: km.net } : null)
+    : totals;
 
   return (
     <div className="biz-screen">
@@ -110,9 +110,16 @@ export default function BusinessHQ() {
         <Link className="biz-back" to={parentView ? '/dashboard' : '/today'}>← Back to {parentView ? 'dashboard' : 'my day'}</Link>
         <h1>{kennel ? '🐾' : '🚜'} {bizName} <span className="biz-sub">Business HQ</span></h1>
         <div className="biz-totals">
-          <span className="biz-chip">Income {money(totals.income)}</span>
-          <span className="biz-chip">Expenses {money(totals.expenses)}</span>
-          <span className={`biz-chip biz-chip-profit ${totals.profit < 0 ? 'biz-neg' : ''}`}>Profit {money(totals.profit)}</span>
+          {shown ? (
+            <>
+              <span className="biz-chip">Income {money(shown.income)}</span>
+              <span className="biz-chip">Expenses {money(shown.expenses)}</span>
+              <span className={`biz-chip biz-chip-profit ${shown.profit < 0 ? 'biz-neg' : ''}`}>{kennel ? 'Net' : 'Profit'} {money(shown.profit)}</span>
+            </>
+          ) : (
+            <span className="biz-chip">{kennelSummary.status === 'loading' || kennelSummary.status === 'idle' ? 'Fetching the kennel ledger…' : 'Kennel ledger unavailable'}</span>
+          )}
+          {kennel && <OpenKennelAdminButton className="biz-btn biz-btn-kennel biz-btn-sm" />}
         </div>
       </header>
 
@@ -122,11 +129,13 @@ export default function BusinessHQ() {
         ))}
       </nav>
 
-      {tab === 'money' && <MoneyTab studentId={studentId} txns={txns} totals={totals} kennel={kennel} />}
+      {tab === 'money' && (kennel
+        ? <KennelMoneyTab studentId={studentId} summary={kennelSummary} txns={txns} parentView={parentView} />
+        : <MoneyTab studentId={studentId} txns={txns} totals={totals} kennel={false} />)}
       {tab === 'jobs' && !kennel && <JobsTab studentId={studentId} jobs={jobs} customers={customers} biz={biz} />}
       {tab === 'customers' && !kennel && <CustomersTab studentId={studentId} customers={customers} />}
       {tab === 'care' && kennel && <CareTab studentId={studentId} careLog={careLog} />}
-      {tab === 'litter' && kennel && <LitterTab studentId={studentId} litters={litters} puppies={puppies} kennel={kennel} />}
+      {tab === 'kennel' && kennel && <KennelTab summary={kennelSummary} parentView={parentView} />}
       {tab === 'goal' && (kennel
         ? <VisionTab studentId={studentId} biz={biz} txns={txns} />
         : <GoalTab studentId={studentId} biz={biz} totals={totals} />)}
@@ -591,155 +600,6 @@ function CareTab({ studentId, careLog }) {
             </p>
           ))}
         </details>
-      )}
-    </section>
-  );
-}
-
-// ---- Litter: heat -> breeding -> 63 days -> whelp -> puppies -> homes ----
-function LitterTab({ studentId, litters, puppies }) {
-  const litter = litters[0] ?? null; // newest
-  const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ heatStart: '', breedDate: '', whelpDate: '', notes: '' });
-  const [addingPup, setAddingPup] = useState(false);
-  const [pup, setPup] = useState({ name: '', sex: 'F', color: '', price: 1250 });
-  const [payingPup, setPayingPup] = useState(null); // {puppy, kind: 'deposit'|'final'}
-  const holders = holdersFor(true);
-
-  const litterPups = puppies.filter((p) => !litter || p.litterId === litter.id);
-  const due = litter?.breedDate ? addDays(litter.breedDate, 63) : null;
-  const goHome = litter?.whelpDate ? addDays(litter.whelpDate, 56) : null;
-
-  function startEdit() {
-    setForm({
-      heatStart: litter?.heatStart ?? '', breedDate: litter?.breedDate ?? '',
-      whelpDate: litter?.whelpDate ?? '', notes: litter?.notes ?? '',
-    });
-    setEditing(true);
-  }
-
-  async function saveLitter() {
-    const data = { ...form, updatedAt: serverTimestamp() };
-    if (litter) await updateDoc(doc(db, 'businesses', studentId, 'litters', litter.id), data);
-    else await addDoc(collection(db, 'businesses', studentId, 'litters'), { ...data, createdAt: serverTimestamp() });
-    setEditing(false);
-  }
-
-  async function savePup() {
-    if (!pup.name || !litter) return;
-    await addDoc(collection(db, 'businesses', studentId, 'puppies'), {
-      ...pup, price: Number(pup.price) || 0, litterId: litter.id, status: 'here',
-      depositPaid: 0, buyer: '', createdAt: serverTimestamp(),
-    });
-    setAddingPup(false); setPup({ name: '', sex: 'F', color: '', price: 1250 });
-  }
-
-  async function recordMoney(holderKey) {
-    const { puppy, kind } = payingPup;
-    const amount = kind === 'deposit' ? 200 : Number(puppy.price || 0) - Number(puppy.depositPaid || 0);
-    const buyer = puppy.buyer || window.prompt("Buyer's name?") || 'buyer';
-    await updateDoc(doc(db, 'businesses', studentId, 'puppies', puppy.id), kind === 'deposit'
-      ? { status: 'reserved', depositPaid: 200, buyer }
-      : { status: 'sold', buyer });
-    await addDoc(collection(db, 'businesses', studentId, 'transactions'), {
-      type: 'income', amount, holder: holderKey, date: todayISO(),
-      note: `${puppy.name} — ${kind === 'deposit' ? '$200 deposit' : 'final payment'} (${buyer})`,
-      category: 'puppy sale', createdAt: serverTimestamp(),
-    });
-    setPayingPup(null);
-  }
-
-  return (
-    <section className="biz-panel">
-      <div className="biz-goal-card">
-        <h3>🐶 {litter ? 'Current litter' : 'No litter record yet'}</h3>
-        {litter ? (
-          <div className="biz-timeline">
-            <span className="biz-tl">🌡️ Heat: <strong>{litter.heatStart || '—'}</strong></span>
-            <span className="biz-tl">💞 Bred: <strong>{litter.breedDate || '—'}</strong></span>
-            <span className="biz-tl">📅 Due (~63 days): <strong>{due ?? '—'}</strong></span>
-            <span className="biz-tl">🐣 Whelped: <strong>{litter.whelpDate || '—'}</strong></span>
-            <span className="biz-tl">🏠 Go-home (~8 wks): <strong>{goHome ?? '—'}</strong></span>
-          </div>
-        ) : (
-          <p className="biz-hint">When Lyra's heat starts, record it here — the whole timeline (breeding, due date, go-home day) builds itself from real dates.</p>
-        )}
-        {litter?.notes && <p className="biz-hint">📝 {litter.notes}</p>}
-        <div className="biz-actions">
-          <button className="biz-btn" onClick={startEdit}>{litter ? '✏️ Update dates' : '+ Start the litter record'}</button>
-        </div>
-      </div>
-
-      {editing && (
-        <div className="biz-form biz-form-col">
-          <label>Heat started<input type="date" value={form.heatStart} onChange={(e) => setForm({ ...form, heatStart: e.target.value })} /></label>
-          <label>Breeding date<input type="date" value={form.breedDate} onChange={(e) => setForm({ ...form, breedDate: e.target.value })} /></label>
-          <label>Whelp date (when it happens)<input type="date" value={form.whelpDate} onChange={(e) => setForm({ ...form, whelpDate: e.target.value })} /></label>
-          <label>Notes<input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="stud name, how she's doing…" /></label>
-          <div className="biz-actions">
-            <button className="biz-btn" onClick={saveLitter}>Save</button>
-            <button className="biz-cancel" onClick={() => setEditing(false)}>cancel</button>
-          </div>
-        </div>
-      )}
-
-      {litter?.whelpDate && (
-        <div className="biz-actions">
-          <button className="biz-btn" onClick={() => setAddingPup(true)}>+ Add a puppy</button>
-        </div>
-      )}
-
-      {addingPup && (
-        <div className="biz-form">
-          <label>Name/ID<input value={pup.name} onChange={(e) => setPup({ ...pup, name: e.target.value })} placeholder="Red collar boy…" /></label>
-          <label>Sex
-            <select value={pup.sex} onChange={(e) => setPup({ ...pup, sex: e.target.value })}>
-              <option value="F">Female</option><option value="M">Male</option>
-            </select>
-          </label>
-          <label>Color/markings<input value={pup.color} onChange={(e) => setPup({ ...pup, color: e.target.value })} /></label>
-          <label>Price $<input type="number" value={pup.price} onChange={(e) => setPup({ ...pup, price: e.target.value })} /></label>
-          <button className="biz-btn" onClick={savePup} disabled={!pup.name}>Save</button>
-          <button className="biz-cancel" onClick={() => setAddingPup(false)}>cancel</button>
-        </div>
-      )}
-
-      <div className="biz-joblist">
-        {litterPups.map((p) => (
-          <div key={p.id} className="biz-job">
-            <span className="biz-job-main">
-              <strong>{p.name}</strong> · {p.sex === 'F' ? '♀' : '♂'} {p.color}
-              {p.buyer && <em> → {p.buyer}</em>}
-            </span>
-            <span className="biz-job-amount">{money(p.price)}</span>
-            <span className={`biz-status biz-status-${p.status === 'here' ? 'done' : p.status === 'reserved' ? 'invoiced' : 'paid'}`}>
-              {p.status === 'here' ? 'available' : p.status}
-            </span>
-            {p.status !== 'sold' && (
-              <span className="biz-job-actions">
-                {p.status === 'here' && <button onClick={() => setPayingPup({ puppy: p, kind: 'deposit' })}>💰 $200 deposit</button>}
-                <button onClick={() => setPayingPup({ puppy: p, kind: 'final' })}>🏠 Sold — final payment</button>
-              </span>
-            )}
-          </div>
-        ))}
-        {litter?.whelpDate && litterPups.length === 0 && (
-          <p className="biz-empty">Add each puppy once they arrive — every one gets tracked from first breath to forever home.</p>
-        )}
-      </div>
-
-      {payingPup && (
-        <div className="biz-modal" onClick={() => setPayingPup(null)}>
-          <div className="biz-modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3>💰 {payingPup.puppy.name}: {payingPup.kind === 'deposit' ? '$200 deposit' : `final payment (${money(Number(payingPup.puppy.price || 0) - Number(payingPup.puppy.depositPaid || 0))})`} — where did the money land?</h3>
-            <div className="biz-holder-grid">
-              {holders.map(([k, l]) => (
-                <button key={k} className="biz-btn" onClick={() => recordMoney(k)}>{l}</button>
-              ))}
-            </div>
-            <button className="biz-cancel" onClick={() => setPayingPup(null)}>cancel</button>
-          </div>
-        </div>
       )}
     </section>
   );

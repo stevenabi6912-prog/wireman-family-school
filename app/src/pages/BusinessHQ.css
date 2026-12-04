@@ -340,3 +340,72 @@
   padding: 4px 12px;
   font-size: 0.83rem;
 }
+
+/* ---- kennel mode: the live view of the kennel admin ---- */
+.biz-btn-kennel { background: #24364a; }
+.biz-btn-sm { padding: 6px 12px; font-size: 0.85rem; border-radius: 8px; }
+.biz-kennel-open { display: inline-flex; flex-direction: column; gap: 4px; }
+.biz-kennel-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.biz-kennel-role { font-size: 0.78rem; opacity: 0.65; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
+
+.biz-kennel-status {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f0f4ef;
+  border: 1px solid #d7e3d6;
+  font-size: 0.9rem;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.biz-kennel-warn { background: #fff6dc; border-color: #e8ce7a; }
+.biz-kennel-status em { opacity: 0.7; font-style: normal; font-size: 0.82rem; }
+
+.biz-kennel-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.biz-chip-collect { background: #fff6dc; border-color: #e8ce7a; }
+.biz-kennel-h { margin: 4px 0 8px; font-size: 1.05rem; }
+.biz-split-card h4 { margin: 12px 0 4px; font-size: 0.9rem; }
+
+.biz-kennel-tasks, .biz-kennel-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.biz-kennel-tasks li, .biz-kennel-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border: 1px solid #e4ece2;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  background: #fff;
+}
+.biz-kennel-task-main { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
+.biz-kennel-detail { font-size: 0.82rem; opacity: 0.75; }
+.biz-kennel-when { font-size: 0.78rem; opacity: 0.6; font-style: normal; margin-left: auto; }
+.biz-table em.biz-kennel-when { margin-left: 8px; }
+.biz-kennel-activity li { border: none; padding: 3px 0; background: none; }
+.biz-kennel-list a { color: #1c4d8f; font-weight: 700; }
+
+.biz-pup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.biz-pup { border: 1px solid #e4ece2; border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+.biz-pup-img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #eef2ed; }
+.biz-pup-noimg { display: flex; align-items: center; justify-content: center; font-size: 2.4rem; }
+.biz-pup-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; font-size: 0.88rem; }
+.biz-pup-meta { opacity: 0.75; font-size: 0.82rem; }
+.biz-pup-links { display: flex; gap: 10px; font-size: 0.8rem; margin-top: 2px; }
+.biz-pup-links a { color: #1c4d8f; font-weight: 700; }
+
+.biz-pupstatus {
+  align-self: flex-start;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: #eef2ed;
+  color: #40513f;
+}
+.biz-pupstatus-available { background: #d9f0d6; color: #24632a; }
+.biz-pupstatus-reserved, .biz-pupstatus-hold, .biz-pupstatus-on-hold, .biz-pupstatus-deposit { background: #ffe3c2; color: #8a5410; }
+.biz-pupstatus-sold, .biz-pupstatus-home, .biz-pupstatus-gone-home { background: #d7e6ff; color: #1c4d8f; }
