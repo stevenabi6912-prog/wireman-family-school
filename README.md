@@ -33,6 +33,10 @@ firestore.rules, storage.rules, firebase.json, .firebaserc
    the repo root to publish the security rules.
 6. Set the Anthropic key as a Functions secret (never as a frontend env var):
    `firebase functions:secrets:set ANTHROPIC_API_KEY`
+   Layla's daily kennel-work item (`functions/kennel.js`) also needs the kennel
+   site's school API key, again as a Functions secret only — paste the value
+   from the kennel project's `SCHOOL_API_KEY`, never into this repo:
+   `firebase functions:secrets:set KENNEL_SCHOOL_KEY`
 7. Create the 6 family accounts (4 students + Abi + Steven) with custom claims:
    ```
    LUKE_PIN=<6 digits> LAYLA_PIN=<6 digits> LOGAN_PIN=<6 digits> \

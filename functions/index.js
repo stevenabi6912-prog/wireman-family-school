@@ -10,6 +10,7 @@ import nodemailer from 'nodemailer';
 admin.initializeApp();
 
 export { buildDayPacket, pushOnAssignment, pushOnGrade } from './extras.js';
+export { kennelDailyTask, runKennelTaskNow } from './kennel.js';
 
 // The Claude API caps PDF documents at ~100 pages; curriculum teacher guides
 // run to 300+. keyPath/contentPath carry a "#page=N" anchor pointing at the
