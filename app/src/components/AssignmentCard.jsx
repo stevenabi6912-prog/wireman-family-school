@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { OpenKennelAdminButton } from '../pages/KennelPanels';
+import { adminPathFor } from '../lib/kennel';
 import { Link } from 'react-router-dom';
 import { ref, uploadBytes } from 'firebase/storage';
 import { storage } from '../lib/firebase';
@@ -221,6 +223,19 @@ export default function AssignmentCard({
                 </button>
               )}
             </p>
+          )}
+
+          {/* Kennel work: each task opens the kennel admin already signed in.
+              Layla has no kennel password — the school sign-in IS her key. */}
+          {Array.isArray(assignment.kennelTasks) && assignment.kennelTasks.length > 0 && (
+            <div className="kennel-task-list">
+              {assignment.kennelTasks.map((t, i) => (
+                <div key={t.key || i} className="kennel-task">
+                  <span><strong>{i + 1}. {t.title}</strong>{t.detail ? ` — ${t.detail}` : ''}</span>
+                  <OpenKennelAdminButton next={adminPathFor(t.href)} className="video-link kennel-task-btn">🐶 Do it →</OpenKennelAdminButton>
+                </div>
+              ))}
+            </div>
           )}
 
           {assignment.subjectId === 'entrepreneurship' && (

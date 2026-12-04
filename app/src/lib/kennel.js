@@ -64,31 +64,47 @@ export function adminPathFor(href) {
 }
 
 // One-click sign-in: a real top-level form POST (not fetch) so the kennel's
-// session cookie lands in the new tab. The token is fetched at click time.
-export async function openKennelAdmin(next) {
-  const token = await freshToken();
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = `${KENNEL_SITE}/admin/school`;
-  form.target = '_blank';
-  form.style.display = 'none';
-  const add = (name, value) => {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = name;
-    input.value = value;
-    form.appendChild(input);
-  };
-  add('token', token);
-  if (next) add('next', next);
-  document.body.appendChild(form);
-  form.submit();
-  setTimeout(() => form.remove(), 1000);
+// session cookie lands in the new tab.
+//
+// The tab is opened FIRST, synchronously inside the tap, and the form is aimed
+// at it once the token is ready. Safari and iPads block a new tab that is
+// opened after an `await`, which left Layla with nothing happening — and then
+// at the kennel's password page when she went there by hand. If the browser
+// refuses even the plain tab, the sign-in goes through in this tab instead.
+export function openKennelAdmin(next) {
+  const name = `kennel-${Date.now()}`;
+  let win = null;
+  try {
+    win = window.open('', name);
+    win?.document.write('<p style="font:18px system-ui;padding:2rem">🐾 Opening the kennel…</p>');
+  } catch { /* fall through to same-tab */ }
+  return freshToken().then((token) => {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `${KENNEL_SITE}/admin/school`;
+    form.target = win ? name : '_self';
+    form.style.display = 'none';
+    const add = (n, value) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = n;
+      input.value = value;
+      form.appendChild(input);
+    };
+    add('token', token);
+    if (next) add('next', next);
+    document.body.appendChild(form);
+    form.submit();
+    setTimeout(() => form.remove(), 1000);
+  }).catch((err) => {
+    try { win?.close(); } catch { /* ignore */ }
+    throw err;
+  });
 }
 
 // Open any kennel link the right way: admin pages through the sign-in form,
 // public pages as a plain new tab.
-export async function openKennelLink(href) {
+export function openKennelLink(href) {
   const next = adminPathFor(href);
   if (next) return openKennelAdmin(next);
   window.open(kennelUrl(href), '_blank', 'noopener');

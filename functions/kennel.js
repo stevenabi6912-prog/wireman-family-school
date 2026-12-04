@@ -80,14 +80,16 @@ async function createKennelAssignment({ force = false } = {}) {
   if (!tasks.length) return { created: false, reason: 'no kennel tasks today', id, count: 0 };
 
   const n = tasks.length;
-  const lines = tasks.map((t, i) => `${i + 1}. ${t.title}${t.detail ? ` — ${t.detail}` : ''}\n   ${t.href}`);
+  // No web addresses in the words: typed in by hand they land on the kennel's
+  // password page, which Layla has no password for. The card's buttons sign her in.
+  const lines = tasks.map((t, i) => `${i + 1}. ${t.title}${t.detail ? ` — ${t.detail}` : ''}`);
   const litter = summary.litter?.name ? ` (${summary.litter.name})` : '';
   const instructions = [
     `The kennel needs ${n === 1 ? 'one thing' : `${n} things`} from you today${litter}:`,
     '',
     ...lines,
     '',
-    'Open your Business HQ → 🐶 Kennel tab: every task has a "Do it →" button that signs you into the kennel admin on the right page. Check this off once they\'re all done.',
+    'Tap "Do it →" on each one: it opens the kennel admin already signed in as you, on the right page. You never need a kennel password. Check this off once they\'re all done.',
   ].join('\n');
 
   try {

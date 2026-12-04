@@ -21,7 +21,7 @@ export function KennelLink({ href, className = '', children }) {
   async function onClick(e) {
     if (!next) return;
     e.preventDefault();
-    try { await openKennelAdmin(next); } catch { window.open(kennelUrl(href), '_blank', 'noopener'); }
+    try { await openKennelAdmin(next); } catch { /* the tab already closed itself; the button stays to try again */ }
   }
   return (
     <a className={className} href={kennelUrl(href)} target="_blank" rel="noreferrer" onClick={onClick}>{children}</a>
