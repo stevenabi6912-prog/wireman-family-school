@@ -4,7 +4,8 @@
 // Thanksgiving week, Easter week, and so on through the year.
 //
 // A skin is just a name, a few emoji that drift through the page background,
-// how they move, and a one-line greeting.
+// how they move, and a one-line greeting. A piece written 'art:<name>' is a
+// small drawing from SeasonArt.jsx, for things no emoji exists for.
 
 const skin = (name, icon, bits, motion, line) => ({ name, icon, bits, motion, line });
 
@@ -89,7 +90,8 @@ const MONTHS = {
   ],
   11: [ // December — four different Christmas weeks, then the New Year
     skin('First Snow', '❄️', ['❄️', '⛄', '❄️', '🌨️'], 'fall', 'Christmas is coming!'),
-    skin('Gingerbread', '🍪', ['🍪', '🍬', '🥛', '🍭'], 'fall', 'Sweet week ahead.'),
+    // There is no gingerbread-man emoji, so these two are drawn (see SeasonArt.jsx).
+    skin('Gingerbread', 'art:gingerman', ['art:gingerman', 'art:gingerhouse', 'art:gingerman', '🍬', 'art:gingerman', '🍭'], 'fall', 'Run, run, as fast as you can!'),
     skin('Christmas Lights', '🎄', ['🎄', '🔔', '🎁', '🌟'], 'twinkle', 'Deck the halls!'),
     skin('Joy to the World', '⭐', ['⭐', '🐑', '👑', '🕊️'], 'twinkle', 'Unto you is born this day a Saviour. (Luke 2:11)'),
     skin('New Year', '🎆', ['🎆', '🎉', '🕛', '✨'], 'twinkle', 'Happy New Year!'),

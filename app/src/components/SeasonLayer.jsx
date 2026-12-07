@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { seasonFor } from '../lib/seasons';
+import SeasonPiece from './SeasonArt';
 import './SeasonLayer.css';
 
 const OFF_KEY = 'season-off';
@@ -28,7 +29,7 @@ export function SeasonChip({ season, off, onToggle }) {
       onClick={onToggle}
       title={`${season.line}  (tap to turn the decorations ${off ? 'on' : 'off'})`}
     >
-      {season.icon} {season.name} week
+      <SeasonPiece piece={season.icon} /> {season.name} week
     </button>
   );
 }
@@ -54,7 +55,7 @@ export default function SeasonLayer({ season, off }) {
   if (off) return null;
   return (
     <div className={`season-layer season-${season.motion}`} aria-hidden="true">
-      {bits.map((b, i) => <span key={i} className="season-bit" style={b.style}>{b.emoji}</span>)}
+      {bits.map((b, i) => <span key={i} className="season-bit" style={b.style}><SeasonPiece piece={b.emoji} /></span>)}
     </div>
   );
 }
