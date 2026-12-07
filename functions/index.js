@@ -150,12 +150,13 @@ async function gradeWithClaude({ apiKey, assignment, submission, student, keyB64
       'SCORING DISCIPLINE — these rules are absolute:',
       '1. perQuestion must list EVERY problem the student was assigned, one entry each.',
       '2. If the page or the parent wrote a note assigning a subset (e.g. "odds only", "evens only", "just 1-10"), grade ONLY that subset — perQuestion lists only those problems and maxScore is the subset size.',
-      '3. maxScore MUST equal perQuestion.length exactly, and score MUST equal the count of entries with correct:true. No half points and no adjustments outside perQuestion — if something deserves partial credit, say so in the note but mark it true or false.',
-      '4. Before responding, recount: tally the true entries, confirm it equals score, confirm perQuestion.length equals maxScore. A mismatch is a wrong grade.',
+      '3. POINT VALUES: if the student\'s page prints point values (e.g. "100 points possible", "I. Simplify. (4 points each)", "(10 points)"), you MUST use them — give every perQuestion entry a "points" field with that problem\'s printed value. maxScore is then the sum of all entries\' points (it should match the printed total, e.g. 100), and score is the sum of points for entries marked correct. If no point values are printed anywhere, every problem is worth 1 point and you may leave "points" out.',
+      '4. No partial credit and no adjustments outside perQuestion — if something deserves partial credit, say so in the note but mark it true or false; a true entry earns its full points, a false entry earns 0.',
+      '5. Before responding, recount: sum the points of the true entries and confirm it equals score; sum all entries\' points and confirm it equals maxScore. A mismatch is a wrong grade.',
       '',
       'Respond with ONLY a JSON object, no other text, in this exact shape:',
-      '{"score": <number correct>, "maxScore": <number of questions graded>,',
-      ' "perQuestion": [{"questionNumber": "<n>", "correct": true|false, "note": "<short note if wrong, else empty>"}],',
+      '{"score": <points earned>, "maxScore": <points possible>,',
+      ' "perQuestion": [{"questionNumber": "<n>", "points": <printed point value, or 1>, "correct": true|false, "note": "<short note if wrong, else empty>"}],',
       ' "misunderstandingSummary": "<1-2 sentences on what the student misunderstood, or empty string if nothing>",',
       ' "confidence": "high"|"low"}',
       'Use "low" confidence when the answer key doesn\'t clearly cover this material,',
@@ -414,13 +415,17 @@ async function runGrading(submissionId, submission) {
 
     // Backstop: the per-question list is the grade — the headline numbers
     // must agree with it (the model occasionally invented half-points or a
-    // maxScore unrelated to the questions it actually marked).
+    // maxScore unrelated to the questions it actually marked). Each entry is
+    // worth its printed point value (e.g. "4 points each"), or 1 if the page
+    // prints none.
     if (Array.isArray(result.perQuestion) && result.perQuestion.length > 0) {
-      const tally = result.perQuestion.filter((q) => q.correct === true).length;
-      if (result.score !== tally || result.maxScore !== result.perQuestion.length) {
-        console.warn(`grade reconciled for ${submission.assignmentId}: ${result.score}/${result.maxScore} -> ${tally}/${result.perQuestion.length}`);
-        result.score = tally;
-        result.maxScore = result.perQuestion.length;
+      const worth = (q) => (Number.isFinite(Number(q.points)) && Number(q.points) > 0 ? Number(q.points) : 1);
+      const earned = result.perQuestion.reduce((t, q) => t + (q.correct === true ? worth(q) : 0), 0);
+      const possible = result.perQuestion.reduce((t, q) => t + worth(q), 0);
+      if (result.score !== earned || result.maxScore !== possible) {
+        console.warn(`grade reconciled for ${submission.assignmentId}: ${result.score}/${result.maxScore} -> ${earned}/${possible}`);
+        result.score = earned;
+        result.maxScore = possible;
       }
     }
 
