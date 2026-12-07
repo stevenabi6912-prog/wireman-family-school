@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   query,
   where,
@@ -82,6 +83,17 @@ export function computeAverages(grades) {
   return out;
 }
 
+// Once Abi scores or approves a piece of work, it is graded. When the grader
+// had errored, its "needs your eyes" grade left the item at "submitted", and
+// her score never moved it on — 82 items sat that way into December.
+async function markGraded(assignmentId) {
+  const ref = doc(db, 'assignments', assignmentId);
+  const snap = await getDoc(ref).catch(() => null);
+  if (snap?.data()?.status === 'submitted') {
+    await updateDoc(ref, { status: 'graded', updatedAt: serverTimestamp() });
+  }
+}
+
 // Abi's score wins. Items with no answer key are stored with no maxScore at
 // all, so when she scores one by hand we take the "out of" from her too —
 // otherwise the grade renders as "8/null" everywhere and never counts toward
@@ -94,6 +106,7 @@ export async function overrideGrade(gradeId, overriddenScore, maxScore = null) {
   };
   if (maxScore != null) patch.maxScore = maxScore;
   await updateDoc(doc(db, 'grades', gradeId), patch);
+  await markGraded(gradeId);
 }
 
 // Undo an override — back to whatever the grader said. If the grader never
@@ -112,6 +125,7 @@ export async function approveGrade(gradeId) {
     needsManualReview: false,
     reviewedAt: serverTimestamp(),
   });
+  await markGraded(gradeId);
 }
 
 export function gradesToCSV(grades, assignmentTitleById = {}) {
@@ -157,4 +171,5 @@ export async function setParentGrade(assignment, { score, maxScore, note = '' })
     },
     { merge: true }
   );
+  await markGraded(assignment.id);
 }
