@@ -69,13 +69,6 @@ export default function StudentChecklist() {
   const [minsToBreak, setMinsToBreak] = useState(30);
   const [family, setFamily] = useState(null); // pause-the-day + family quest
   const [yearDocs, setYearDocs] = useState(null); // every item dated today or earlier, live
-  // Earlier days' work, from the year listener already open. (It used to be
-  // its own query capped at the 30 OLDEST items of the year — all long done
-  // by December — so anything left unfinished recently never showed.)
-  const overdueRaw = useMemo(
-    () => (yearDocs ?? []).filter((a) => a.scheduledDate < date).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate)),
-    [yearDocs, date]
-  );
   const [, setMinuteTick] = useState(0); // re-render each minute so clock-based lines stay current
   const [buddyGrew, setBuddyGrew] = useState(null); // { emoji, name } right after the buddy levels up
   const prevBuddy = useRef(null);
@@ -83,6 +76,13 @@ export default function StudentChecklist() {
   const prevDone = useRef(null);
   const prevBonusDone = useRef(null);
   const date = todayISO();
+  // Earlier days' work, from the year listener already open. (It used to be
+  // its own query capped at the 30 OLDEST items of the year — all long done
+  // by December — so anything left unfinished recently never showed.)
+  const overdueRaw = useMemo(
+    () => (yearDocs ?? []).filter((a) => a.scheduledDate < date).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate)),
+    [yearDocs, date]
+  );
   // Abi can page back through past school days to reopen work for a redo
   // (e.g. the math lessons that had the wrong book attached). Kids always
   // see today; this only exists under /dashboard/kid/:kidId.
