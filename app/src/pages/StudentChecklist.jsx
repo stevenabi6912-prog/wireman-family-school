@@ -158,8 +158,14 @@ export default function StudentChecklist() {
       const w = t?.toDate?.();
       return w && todayISO() === `${w.getFullYear()}-${String(w.getMonth() + 1).padStart(2, '0')}-${String(w.getDate()).padStart(2, '0')}`;
     };
+    // A past item stays on today's list once done only if the KID finished it
+    // today: a check-off they just ticked (status submitted), or work they
+    // opened today. updatedAt alone isn't enough — a parent's or the grader's
+    // change to an old item also stamps it, which flooded the list with weeks
+    // of finished work after a bulk fix.
+    const finishedToday = (a) => isToday(a.updatedAt) && (a.status === 'submitted' || isToday(a.startedAt));
     const catchUp = overdueRaw
-      .filter((a) => !DONE_STATUSES.has(a.status) || isToday(a.updatedAt))
+      .filter((a) => !DONE_STATUSES.has(a.status) || finishedToday(a))
       .map((a) => ({ ...a, catchUp: true }));
     // "Skip for now" sinks an unfinished item below everything else (stable
     // otherwise), so the next subject becomes active and the skipped one
