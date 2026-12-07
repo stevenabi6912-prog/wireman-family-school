@@ -167,13 +167,20 @@ export default function ParentDashboard() {
   // impossible to miss even if she never opens the email.
   const lowScoresToday = useMemo(() => {
     const titles = {};
-    for (const a of assignments ?? []) titles[a.id] = a.title;
+    const dates = {};
+    for (const a of assignments ?? []) { titles[a.id] = a.title; dates[a.id] = a.scheduledDate; }
+    // Only recent work is news. A re-grade of an old page also lands "today",
+    // but it shouldn't sound the alarm weeks later.
+    const weekAgo = new Date(`${today}T12:00:00`);
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    const recentFrom = weekAgo.toLocaleDateString('sv-SE');
     return grades
       .filter((g) => {
         const score = g.overriddenScore ?? g.score;
         if (score == null || !(g.maxScore > 0)) return false;
         const when = g.gradedAt?.toDate?.();
         if (!when || when.toLocaleDateString('sv-SE') !== today) return false;
+        if (!dates[g.assignmentId] || dates[g.assignmentId] < recentFrom) return false;
         return score / g.maxScore < 0.65;
       })
       .map((g) => ({
