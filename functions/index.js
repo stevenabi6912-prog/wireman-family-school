@@ -128,6 +128,20 @@ async function gradeWithClaude({ apiKey, assignment, submission, student, keyB64
       'and calibrate expectations to the student\'s grade level.',
       parentNotes ? `\nThe parent has set these grading preferences — follow them:\n${parentNotes}` : '',
       '',
+      // Fix It! Grammar was coming back out of 1, 2 or 3 (the whole passage as
+      // one "question", or one point per category) when a day's passage calls
+      // for 30-40 separate corrections. Abi: the total is the number of
+      // corrections the assignment calls for.
+      /fix\s*it/i.test(assignment.title || '') ? [
+        'FIX IT! GRAMMAR — how to count this assignment (this overrides any other way of counting):',
+        `- Grade ONLY the day named in the title ("${assignment.title}"). The key page covers the whole week; find that day's passage on it.`,
+        '- Using the teacher key for that day, list EVERY individual correction and marking the passage calls for, one perQuestion entry each: every indent, every capital letter fixed, every punctuation mark added or removed (each comma, quotation mark, apostrophe and end mark separately), every usage or homophone fix, and every required label (each part of speech, each subject-verb pair, each clause, each phrase, each numbered sentence opener).',
+        '- Never score the passage as one item, and never give one point per category: "commas" is not one entry — if the key calls for four comma fixes, that is four entries. A typical day comes to roughly 30 to 40 entries.',
+        '- maxScore is the number of corrections the key calls for that day, whether or not the student attempted them. An entry is correct when the student made that correction, either in the marked-up page or in the rewritten sentences; a correction the student missed, or got wrong, is an entry marked false.',
+        '- Name each entry so the parent can find it, e.g. "comma after \'down\'" or "label: \'quickly\' adv". Leave the note empty when correct.',
+        '- If the student changed something the key did not call for and it made the sentence wrong, add one false entry for it.',
+        '',
+      ].join('\n') : '',
       '',
       'SCORING DISCIPLINE — these rules are absolute:',
       '1. perQuestion must list EVERY problem the student was assigned, one entry each.',
