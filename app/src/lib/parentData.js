@@ -13,6 +13,7 @@ import {
   deleteField,
 } from 'firebase/firestore';
 import { db } from './firebase';
+import { buildCalendar } from './calendar';
 import { todayISO } from './assignments';
 
 export const DONE_STATUSES = new Set(['submitted', 'graded', 'waived']);
@@ -80,9 +81,15 @@ export async function waiveAssignment(assignmentId, reason = 'Waived by Abi') {
 }
 
 export async function rescheduleAssignment(assignmentId, dateISO) {
+  // Moving work that's already turned in or graded only changes its date.
+  // Resetting it to "not started" left the kid with a locked answer box
+  // (their submission was no longer a draft) and a Turn it in that did nothing.
+  // To have them redo it, use Reopen.
+  const snap = await getDoc(doc(db, 'assignments', assignmentId));
+  const turnedIn = ['submitted', 'graded'].includes(snap.data()?.status);
   await updateDoc(doc(db, 'assignments', assignmentId), {
     scheduledDate: dateISO,
-    status: 'not_started',
+    ...(turnedIn ? {} : { status: 'not_started' }),
     // Hand-moved items leave the year-plan grid, so a later vacation
     // reflow won't snap them back to their old slot.
     dayIndex: deleteField(),
@@ -140,10 +147,25 @@ export async function assignRetry(assignment) {
   return retryId;
 }
 
+// The family calendar, remembered once the dashboard loads it, so "Tomorrow"
+// buttons can mean the next SCHOOL day. On a Thursday, calendar-tomorrow is a
+// Friday off: work moved there was overdue by Monday.
+let knownFamily = null;
+export function rememberFamily(family) {
+  knownFamily = family ?? null;
+}
+
 export function tomorrowISO() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const plain = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (!knownFamily?.schoolYearStart) return plain;
+  try {
+    const next = buildCalendar(knownFamily).find((iso) => iso >= plain);
+    return next ?? plain;
+  } catch {
+    return plain;
+  }
 }
 
 export function daysOverdue(dateISO) {

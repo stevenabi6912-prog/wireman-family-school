@@ -26,6 +26,8 @@ export default function SubmissionForm({ assignment, studentId, onSubmitted, lar
   const [uploadNote, setUploadNote] = useState(null); // progress, or what failed
   const [saveState, setSaveState] = useState('idle'); // idle | saving | saved
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const pending = useRef(false); // typed but not yet saved
   const timer = useRef(null);
   const loaded = useRef(false);
   const textRef = useRef('');
@@ -51,11 +53,21 @@ export default function SubmissionForm({ assignment, studentId, onSubmitted, lar
       .finally(() => {
         loaded.current = true;
       });
-    return () => clearTimeout(timer.current);
+    return () => {
+      clearTimeout(timer.current);
+      // Leaving mid-typing (Skip for now, next item, closing the card) used to
+      // drop the last second and a half of work. Save it on the way out.
+      if (pending.current && loaded.current) {
+        pending.current = false;
+        saveDraft(assignment, studentId, { text: textRef.current, fileUrls: filesRef.current }).catch(() => {});
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assignment.id]);
 
   // One writer, in order, always writing what's on screen right now.
   function queueSave() {
+    pending.current = false;
     setSaveState('saving');
     writeQueue.current = writeQueue.current
       .then(() => saveDraft(assignment, studentId, { text: textRef.current, fileUrls: filesRef.current }))
@@ -66,6 +78,7 @@ export default function SubmissionForm({ assignment, studentId, onSubmitted, lar
 
   function scheduleAutosave() {
     if (!loaded.current) return;
+    pending.current = true;
     setSaveState('saving');
     clearTimeout(timer.current);
     timer.current = setTimeout(queueSave, AUTOSAVE_MS);
@@ -124,6 +137,7 @@ export default function SubmissionForm({ assignment, studentId, onSubmitted, lar
 
   async function onSubmit() {
     setSubmitting(true);
+    setSubmitError(null);
     try {
       clearTimeout(timer.current);
       await writeQueue.current.catch(() => {}); // let any in-flight draft write land first
@@ -133,6 +147,9 @@ export default function SubmissionForm({ assignment, studentId, onSubmitted, lar
         fileUrls: filesRef.current,
       });
       onSubmitted();
+    } catch (err) {
+      console.error('turn in failed', err);
+      setSubmitError("That didn't go through. Your answers are still here — try again, and if it keeps happening, tell Mom.");
     } finally {
       setSubmitting(false);
     }
@@ -186,6 +203,7 @@ export default function SubmissionForm({ assignment, studentId, onSubmitted, lar
       <button className="submit-btn" onClick={onSubmit} disabled={!canSubmit}>
         {submitting ? 'Turning in…' : 'Turn it in!'}
       </button>
+      {submitError && <p className="submit-error" role="alert">{submitError}</p>}
     </div>
   );
 }

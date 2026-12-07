@@ -3,7 +3,7 @@ import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useAuth } from '../contexts/AuthContext';
 import { db } from '../lib/firebase';
-import { watchDayAssignments, watchUpcomingAssignments, watchOverdueAssignments, watchYearSoFar, todayISO, resolveContentUrl } from '../lib/assignments';
+import { watchDayAssignments, watchUpcomingAssignments, watchYearSoFar, todayISO, resolveContentUrl } from '../lib/assignments';
 import { resolveTheme } from '../config/themes';
 import { playDing, playFanfare, isMuted, setMuted } from '../lib/sounds';
 import AssignmentCard from '../components/AssignmentCard';
@@ -62,7 +62,6 @@ export default function StudentChecklist() {
   const [muted, setMutedState] = useState(isMuted());
   const [headerImageUrl, setHeaderImageUrl] = useState(null);
   const [upcoming, setUpcoming] = useState([]); // future-dated items for the bonus round
-  const [overdueRaw, setOverdueRaw] = useState([]); // unfinished from earlier days
   const [breakOpen, setBreakOpen] = useState(false);
   const [breakGame, setBreakGame] = useState(null); // jump straight to a game
   const [calOpen, setCalOpen] = useState(false);
@@ -70,6 +69,13 @@ export default function StudentChecklist() {
   const [minsToBreak, setMinsToBreak] = useState(30);
   const [family, setFamily] = useState(null); // pause-the-day + family quest
   const [yearDocs, setYearDocs] = useState(null); // every item dated today or earlier, live
+  // Earlier days' work, from the year listener already open. (It used to be
+  // its own query capped at the 30 OLDEST items of the year — all long done
+  // by December — so anything left unfinished recently never showed.)
+  const overdueRaw = useMemo(
+    () => (yearDocs ?? []).filter((a) => a.scheduledDate < date).sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate)),
+    [yearDocs, date]
+  );
   const [, setMinuteTick] = useState(0); // re-render each minute so clock-based lines stay current
   const [buddyGrew, setBuddyGrew] = useState(null); // { emoji, name } right after the buddy levels up
   const prevBuddy = useRef(null);
@@ -93,14 +99,12 @@ export default function StudentChecklist() {
     const unsubYear = watchYearSoFar(studentId, date, setYearDocs);
     const unsubDay = watchDayAssignments(studentId, dayShown, setAssignments);
     const unsubUpcoming = watchUpcomingAssignments(studentId, date, setUpcoming);
-    const unsubOverdue = watchOverdueAssignments(studentId, date, setOverdueRaw);
     return () => {
       unsubStudent();
       unsubFamily();
       unsubYear();
       unsubDay();
       unsubUpcoming();
-      unsubOverdue();
     };
   }, [studentId, date, dayShown]);
 

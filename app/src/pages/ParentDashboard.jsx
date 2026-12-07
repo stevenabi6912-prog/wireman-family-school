@@ -6,6 +6,7 @@ import {
   waiveAssignment,
   rescheduleAssignment,
   tomorrowISO,
+  rememberFamily,
   daysOverdue,
   DONE_STATUSES,
 } from '../lib/parentData';
@@ -75,7 +76,7 @@ export default function ParentDashboard() {
     const unsubA = watchDashboardAssignments(setAssignments);
     const unsubS = watchStudents(setStudents);
     const unsubG = watchDashboardGrades(setGrades);
-    projectYear().then(setYear).catch(() => {});
+    projectYear().then((y) => { rememberFamily(y?.family); setYear(y); }).catch(() => {});
     return () => {
       unsubA();
       unsubS();
@@ -92,7 +93,7 @@ export default function ParentDashboard() {
   }, [hash, students, assignments, grades.length]);
 
   function refreshYear() {
-    projectYear().then(setYear).catch(() => {});
+    projectYear().then((y) => { rememberFamily(y?.family); setYear(y); }).catch(() => {});
   }
 
   const byStudent = useMemo(() => {

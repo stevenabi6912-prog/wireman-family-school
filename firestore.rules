@@ -83,10 +83,18 @@ service cloud.firestore {
         (resource == null ? isSignedIn() : isStudent(resource.data.studentId));
 
       // Parent create too: Abi can drive a kid's page (peek view) end-to-end.
-      allow create: if isParent() || isStudent(request.resource.data.studentId);
+      // A kid's submission must be filed under its own assignment's id, for
+      // an assignment that is theirs — so it can't be aimed at a sibling's.
+      allow create: if isParent() || (
+        isStudent(request.resource.data.studentId) &&
+        request.resource.data.assignmentId == submissionId &&
+        get(/databases/$(database)/documents/assignments/$(submissionId)).data.studentId == request.resource.data.studentId
+      );
 
       allow update: if isParent() || (
         isStudent(resource.data.studentId) &&
+        request.resource.data.studentId == resource.data.studentId &&
+        request.resource.data.assignmentId == resource.data.assignmentId &&
         // a student can keep editing their own submission only while it's still a draft
         resource.data.isDraft == true
       );
