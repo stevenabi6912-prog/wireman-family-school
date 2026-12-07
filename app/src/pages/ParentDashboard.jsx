@@ -54,7 +54,20 @@ export default function ParentDashboard() {
   const [students, setStudents] = useState(null);
   const [assignments, setAssignments] = useState(null);
   const [year, setYear] = useState(null); // { family, projectedEnd, targetEnd }
-  const today = todayISO();
+  // The listeners below fetch "today's" items, so they must restart when the
+  // date rolls over — a dashboard left open overnight showed yesterday's
+  // window and "Nothing scheduled today". Checked each minute and whenever
+  // the tab comes back into view.
+  const [today, setToday] = useState(todayISO);
+  useEffect(() => {
+    const check = () => setToday((prev) => (todayISO() === prev ? prev : todayISO()));
+    const id = setInterval(check, 60000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
 
   const [grades, setGrades] = useState([]);
   const [calOpen, setCalOpen] = useState(false);
@@ -82,7 +95,7 @@ export default function ParentDashboard() {
       unsubS();
       unsubG();
     };
-  }, []);
+  }, [today]);
 
   // Email links carry an anchor (#needs-your-eyes). The section only exists
   // once the data has loaded, so scroll when it appears — not just on mount.
