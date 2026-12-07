@@ -45,8 +45,12 @@ export const health = onRequest((req, res) => {
   res.json({ ok: true });
 });
 
+// Only a trailing #page=N is an anchor. A photo named "Photo on 11-24-26 at
+// 2.33 PM #4.jpeg" has a # in its real name; cutting there lost the file.
+const stripAnchor = (p) => String(p).replace(/#page=\d+$/, '');
+
 async function fetchStorageBase64(path) {
-  const clean = path.split('#')[0];
+  const clean = stripAnchor(path);
   const [buf] = await admin.storage().bucket().file(clean).download();
   return buf.toString('base64');
 }
@@ -61,7 +65,7 @@ async function fetchKeyPdfBase64(keyPath) {
 }
 
 function mediaTypeFor(path) {
-  const p = path.split('#')[0].toLowerCase();
+  const p = stripAnchor(path).toLowerCase();
   if (p.endsWith('.pdf')) return 'application/pdf';
   if (p.endsWith('.png')) return 'image/png';
   if (p.endsWith('.webp')) return 'image/webp';
@@ -91,7 +95,7 @@ async function gradeWithClaude({ apiKey, assignment, submission, student, keyB64
     } else {
       // iPhone photos can arrive as HEIC, which the grader can't read —
       // convert those to JPEG; label everything else by its real bytes.
-      const [buf] = await admin.storage().bucket().file(filePath.split('#')[0]).download();
+      const [buf] = await admin.storage().bucket().file(stripAnchor(filePath)).download();
       const brand = buf.subarray(4, 12).toString('latin1');
       if (/^ftyp(heic|heix|hevc|hevx|mif1|msf1)/.test(brand)) {
         const { default: heicConvert } = await import('heic-convert');
@@ -355,6 +359,13 @@ async function runGrading(submissionId, submission) {
     return;
   }
   const assignment = assignmentSnap.data();
+  // A submission may only grade its own assignment, for its own kid. Without
+  // this, a hand-made submission could point at a sibling's assignment and
+  // overwrite that grade. (Every real submission's id is its assignment's id.)
+  if (submissionId !== submission.assignmentId || assignment.studentId !== submission.studentId) {
+    console.error(`Refused: submission ${submissionId} (${submission.studentId}) does not match assignment ${submission.assignmentId} (${assignment.studentId})`);
+    return;
+  }
 
   const studentSnap = await db.doc(`students/${submission.studentId}`).get();
   const student = studentSnap.exists ? studentSnap.data() : { grade: 5 };
@@ -1311,6 +1322,10 @@ export const gradingTuneUp = onSchedule(
     snap.docs.forEach((d) => {
       const g = d.data();
       if (g.overriddenScore === g.score) return;
+      // A second-chance lift writes overriddenScore too, but it is the retry
+      // raising the grade, not Abi correcting the grader — learning from it
+      // would teach the grader to mark more leniently.
+      if (g.retryNote) return;
       // Keyless items are never auto-scored — say so rather than feeding the
       // model "auto null/null".
       const out = g.maxScore > 0 ? `/${g.maxScore}` : ' points';
