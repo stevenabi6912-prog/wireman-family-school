@@ -257,6 +257,7 @@ function extractJsonBlock(text) {
 }
 
 async function addReviewCard({ db, student, studentId, assignment, assignmentId, result }) {
+  if (NO_REAL_WORK.test(result.misunderstandingSummary ?? '')) return;
   const grade = student.grade ?? FOLLOWUP_GRADE_FALLBACK[studentId] ?? 5;
   const text = await askClaudeShort([
     `A grade ${grade} homeschool student just missed part of a ${assignment.subjectId ?? ''} assignment titled "${assignment.title ?? ''}".`,
@@ -301,8 +302,14 @@ async function addReviewCard({ db, student, studentId, assignment, assignmentId,
   }, { merge: true });
 }
 
+// When the grader's note says there was no real work (a bare "Done", blank
+// page), there is no misunderstanding to practice: the kid hasn't learned
+// the material yet, so a "review" of it would just be a surprise quiz.
+const NO_REAL_WORK = /did not (provide|submit|show|include|write|answer)|didn'?t (provide|submit|show|include|write|answer)|no (actual |real )?(answers?|work|content|response)|(just|only|simply) (typed|wrote|said|entered) ['"“]?(done|ok|finished)|\bblank\b|nothing (was )?(submitted|written|provided)/i;
+
 async function scheduleCleanupItem({ db, student, studentId, assignment, assignmentId, result }) {
   if (assignment.cleanupFor) return; // never chain a clean-up off a clean-up
+  if (NO_REAL_WORK.test(result.misunderstandingSummary ?? '')) return;
 
   const nextDay = await nextSchoolDayAfter(db, isoToday());
   // Deterministic id doubles as the "already scheduled?" check and enforces
