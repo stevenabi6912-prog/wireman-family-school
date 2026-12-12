@@ -128,7 +128,7 @@ export async function assignRetry(assignment) {
     studentId: assignment.studentId,
     dayIndex: assignment.dayIndex ?? null,
     sequence: assignment.sequence ?? 50,
-    scheduledDate: todayISO(),
+    scheduledDate: todayOrNextSchoolDay(),
     originalDate: assignment.scheduledDate ?? todayISO(),
     status: 'not_started',
     waivedReason: null,
@@ -153,6 +153,18 @@ export async function assignRetry(assignment) {
 let knownFamily = null;
 export function rememberFamily(family) {
   knownFamily = family ?? null;
+}
+
+// Today if it's a school day, otherwise the next one — so a second chance
+// given on a weekend lands on Monday's list instead of showing up overdue.
+export function todayOrNextSchoolDay() {
+  const plain = todayISO();
+  if (!knownFamily?.schoolYearStart) return plain;
+  try {
+    return buildCalendar(knownFamily).find((iso) => iso >= plain) ?? plain;
+  } catch {
+    return plain;
+  }
 }
 
 export function tomorrowISO() {

@@ -4,7 +4,7 @@ import { collection, onSnapshot, query, where, getDoc, doc } from 'firebase/fire
 import { db } from '../lib/firebase';
 import { watchAllGrades, watchStudents } from './recordsData';
 import { gradePct, scoreLabel, computeAverages, gradesToCSV, overrideGrade, clearOverride } from '../lib/grades';
-import { assignRetry } from '../lib/parentData';
+import SecondChanceButton from '../components/SecondChanceButton';
 import { AffidavitButton } from '../components/AbiExtras';
 import WorkViewer from '../components/WorkViewer';
 import './Records.css';
@@ -180,7 +180,7 @@ export default function Records() {
                     <tbody>
                       {rows.map((g) => {
                         const pct = gradePct(g);
-                        const low = pct != null && pct < 65;
+                        const low = pct != null && pct < 70;
                         const isOpen = openWork === g.id;
                         const isEditing = edit?.id === g.id;
                         return (
@@ -206,20 +206,7 @@ export default function Records() {
                                 >
                                   {isEditing ? 'close' : '✏️ change the score'}
                                 </button>
-                                {low && !g.retryOf && (
-                                  <button
-                                    className="grade-see-btn grade-retry-btn"
-                                    disabled={retried[g.id]}
-                                    onClick={async () => {
-                                      const a = await getDoc(doc(db, 'assignments', g.assignmentId));
-                                      if (!a.exists()) return;
-                                      await assignRetry({ id: g.assignmentId, ...a.data() });
-                                      setRetried((r) => ({ ...r, [g.id]: true }));
-                                    }}
-                                  >
-                                    {retried[g.id] ? 'on their list ✓' : '🔁 second chance'}
-                                  </button>
-                                )}
+                                {!g.retryOf && pct != null && <SecondChanceButton assignmentId={g.assignmentId} />}
                               </td>
                             </tr>
                             {isEditing && (

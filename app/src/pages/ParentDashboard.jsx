@@ -181,10 +181,11 @@ export default function ParentDashboard() {
         const when = g.gradedAt?.toDate?.();
         if (!when || when.toLocaleDateString('sv-SE') !== today) return false;
         if (!dates[g.assignmentId] || dates[g.assignmentId] < recentFrom) return false;
-        return score / g.maxScore < 0.65;
+        return score / g.maxScore < 0.7;
       })
       .map((g) => ({
         gradeId: g.id,
+        assignmentId: g.assignmentId,
         summary: g.misunderstandingSummary ?? '',
         studentId: g.studentId,
         pct: Math.round(((g.overriddenScore ?? g.score) / g.maxScore) * 100),

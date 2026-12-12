@@ -6,6 +6,7 @@ import { todayISO } from '../lib/assignments';
 import { DONE_STATUSES } from '../lib/parentData';
 import { buildCalendar } from '../lib/calendar';
 import { resolveTheme } from '../config/themes';
+import SecondChanceButton from './SecondChanceButton';
 import './MorningBriefing.css';
 
 // Abi's one-glance start to the day: where each kid stands, what needs HER
@@ -130,6 +131,7 @@ export function LowScoreAlert({ lowScores, students }) {
           {g.summary && <p className="lowscore-why">🔍 {g.summary}</p>}
           <span className="lowscore-actions">
             <Link to="/records">👀 See the work</Link>
+            <SecondChanceButton assignmentId={g.assignmentId} className="" />
             <button onClick={() => dismiss(g.gradeId)}>Got it</button>
           </span>
         </div>
