@@ -7,7 +7,8 @@ import './GradedWork.css';
 const SHOW = 20;
 
 // The kid's own graded work: the score, which questions they got, what to look
-// at again, and Abi's note. Grades still waiting on Abi's review stay hidden
+// at again, and Abi's note. (The grader's overall summary is written to Abi, so
+// it stays off the kid's page.) Grades still waiting on Abi's review stay hidden
 // until she's looked. While a second chance is waiting, the detailed notes
 // (which can spell out the right answer) are held back so the retry is honest.
 export default function GradedWork({ studentId, large, onClose }) {
@@ -64,13 +65,12 @@ export default function GradedWork({ studentId, large, onClose }) {
               )}
               {missed.length > 0 && !g.retryWaiting && (
                 <ul className="gw-missed">
-                  {missed.map((q, i) => <li key={i}><strong>#{q.questionNumber}</strong> {q.note}</li>)}
+                  {missed.map((q, i) => <li key={i}><strong>{/^\d+$/.test(String(q.questionNumber)) ? `#${q.questionNumber}` : q.questionNumber}:</strong> {q.note}</li>)}
                 </ul>
               )}
               {missed.length > 0 && g.retryWaiting && (
                 <p className="gw-hold">You have a second chance coming — notes unlock after you do it again!</p>
               )}
-              {g.misunderstandingSummary && !g.retryWaiting && <p className="gw-summary">🔍 {g.misunderstandingSummary}</p>}
             </div>
           );
         })}
