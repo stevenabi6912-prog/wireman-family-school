@@ -4,6 +4,7 @@ import { db } from '../lib/firebase';
 import { overrideGrade, approveGrade, scoreLabel } from '../lib/grades';
 import WorkViewer from './WorkViewer';
 import SecondChanceButton from './SecondChanceButton';
+import StudentNote from './StudentNote';
 
 // One grade waiting on Abi — plain words, and the kid's actual work
 // (typed answers + photos + the pages they worked from) one tap away.
@@ -46,6 +47,7 @@ export default function ReviewCard({ grade, studentName }) {
         </button>
 
         <WorkViewer grade={grade} open={open} />
+        {open && <StudentNote grade={grade} />}
       </div>
       <div className="review-actions">
         <input

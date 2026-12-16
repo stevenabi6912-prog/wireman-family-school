@@ -173,3 +173,12 @@ export async function setParentGrade(assignment, { score, maxScore, note = '' })
   );
   await markGraded(assignment.id);
 }
+
+// Abi's note to the kid, shown with the graded work on their page. Blank clears it.
+export async function saveStudentNote(gradeId, text) {
+  const note = (text ?? '').trim();
+  await updateDoc(doc(db, 'grades', gradeId), {
+    parentNote: note || null,
+    parentNoteAt: note ? serverTimestamp() : null,
+  });
+}

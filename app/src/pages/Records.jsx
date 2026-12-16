@@ -7,6 +7,7 @@ import { gradePct, scoreLabel, computeAverages, gradesToCSV, overrideGrade, clea
 import SecondChanceButton from '../components/SecondChanceButton';
 import { AffidavitButton } from '../components/AbiExtras';
 import WorkViewer from '../components/WorkViewer';
+import StudentNote from '../components/StudentNote';
 import './Records.css';
 
 const STUDENT_ORDER = ['luke', 'layla', 'logan', 'lazarus'];
@@ -257,7 +258,7 @@ export default function Records() {
                             )}
                             {isOpen && (
                               <tr className="no-print">
-                                <td colSpan={5}><WorkViewer grade={g} open /></td>
+                                <td colSpan={5}><WorkViewer grade={g} open /><StudentNote grade={g} /></td>
                               </tr>
                             )}
                           </Fragment>

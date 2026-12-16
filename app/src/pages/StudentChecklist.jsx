@@ -15,6 +15,7 @@ import SchoolCalendar from '../components/SchoolCalendar';
 import WeeklyReport from '../components/WeeklyReport';
 import ExplorerClub from '../components/ExplorerClub';
 import BugReport from '../components/BugReport';
+import GradedWork from '../components/GradedWork';
 import MemoryBlock from '../components/MemoryBlock';
 import { FamilyQuest } from '../components/MorningBriefing';
 import { VerseOfDay, SurpriseChest, KudosSend, KudosInbox, PersonalRecords, buddyStage } from '../components/KidExtras';
@@ -65,6 +66,7 @@ export default function StudentChecklist() {
   const [breakOpen, setBreakOpen] = useState(false);
   const [breakGame, setBreakGame] = useState(null); // jump straight to a game
   const [calOpen, setCalOpen] = useState(false);
+  const [gradedOpen, setGradedOpen] = useState(false);
   const [breakReady, setBreakReady] = useState(false);
   const [minsToBreak, setMinsToBreak] = useState(30);
   const [family, setFamily] = useState(null); // pause-the-day + family quest
@@ -450,6 +452,7 @@ export default function StudentChecklist() {
               </Link>
             )}
             <BugReport studentId={studentId} large={large} />
+            <button className="mute-btn" onClick={() => setGradedOpen(true)} title="My graded work">📬</button>
             <button className="mute-btn" onClick={() => setCalOpen(true)} title="School calendar">📅</button>
             <button className="mute-btn" onClick={toggleMute} title={muted ? 'Turn sounds on' : 'Turn sounds off'}>
               {muted ? '🔇' : '🔊'}
@@ -609,6 +612,7 @@ export default function StudentChecklist() {
       )}
 
       {calOpen && <SchoolCalendar onClose={() => setCalOpen(false)} />}
+      {gradedOpen && <GradedWork studentId={studentId} large={large} onClose={() => setGradedOpen(false)} />}
 
       {pickerOpen && (
         <ThemePicker
